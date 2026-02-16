@@ -120,8 +120,8 @@ Response:
 ## Progress Color Coding
 
 - **Green**: > 85% progress
-- **Orange**: 60–85% progress
-- **Red**: < 60% progress
+- **Orange**: 40–85% progress
+- **Red**: < 40% progress
 
 ## Tech Stack
 
