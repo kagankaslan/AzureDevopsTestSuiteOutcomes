@@ -60,17 +60,21 @@ export default function App() {
   const [sort, setSort] = useState(defaultSort);
   const [searchInput, setSearchInput] = useState("");
   const [searchTokens, setSearchTokens] = useState([]);
+  const [excludeInput, setExcludeInput] = useState("");
+  const [excludeTokens, setExcludeTokens] = useState([]);
 
   const filteredRows = useMemo(() => {
-    if (searchTokens.length === 0) {
+    if (searchTokens.length === 0 && excludeTokens.length === 0) {
       return rows;
     }
 
     return rows.filter((row) => {
       const suiteName = row.suitePath.toLowerCase();
-      return searchTokens.every((token) => suiteName.includes(token));
+      const includeMatch = searchTokens.every((token) => suiteName.includes(token));
+      const excludeMatch = excludeTokens.some((token) => suiteName.includes(token));
+      return includeMatch && !excludeMatch;
     });
-  }, [rows, searchTokens]);
+  }, [rows, searchTokens, excludeTokens]);
 
   const sortedRows = useMemo(() => {
     const data = [...filteredRows];
@@ -123,46 +127,48 @@ export default function App() {
     });
   };
 
-  const addSearchToken = (value) => {
+  const addToken = (value, setTokens) => {
     const token = value.trim().toLowerCase();
     if (!token) {
       return;
     }
 
-    setSearchTokens((prev) => (prev.includes(token) ? prev : [...prev, token]));
+    setTokens((prev) => (prev.includes(token) ? prev : [...prev, token]));
   };
 
-  const removeSearchToken = (token) => {
-    setSearchTokens((prev) => prev.filter((item) => item !== token));
+  const removeToken = (token, setTokens) => {
+    setTokens((prev) => prev.filter((item) => item !== token));
   };
 
-  const clearSearchTokens = () => {
+  const clearFilters = () => {
     setSearchTokens([]);
     setSearchInput("");
+    setExcludeTokens([]);
+    setExcludeInput("");
   };
 
-  const handleSearchInput = (event) => {
+  const handleTokenInput = (event, setInput, setTokens) => {
     const value = event.target.value;
     if (value.includes(",")) {
       const parts = value.split(",");
       const lastPart = parts.pop();
-      parts.forEach(addSearchToken);
-      setSearchInput(lastPart || "");
+      parts.forEach((part) => addToken(part, setTokens));
+      setInput(lastPart || "");
       return;
     }
 
-    setSearchInput(value);
+    setInput(value);
   };
 
-  const handleSearchKeyDown = (event) => {
+  const handleTokenKeyDown = (event, input, setInput, setTokens) => {
     if (event.key === "Enter") {
       event.preventDefault();
-      addSearchToken(searchInput);
-      setSearchInput("");
+      addToken(input, setTokens);
+      setInput("");
     }
 
-    if (event.key === "Backspace" && !searchInput) {
-      setSearchTokens((prev) => prev.slice(0, -1));
+    if (event.key === "Backspace" && !input) {
+      setTokens((prev) => prev.slice(0, -1));
     }
   };
 
@@ -198,7 +204,7 @@ export default function App() {
         ...row,
         passRatio: row.passed + row.failed > 0 ? row.passed / (row.passed + row.failed) : 0
       })) : []);
-      clearSearchTokens();
+      clearFilters();
     } catch (err) {
       setError(err.message || "Scan failed");
     } finally {
@@ -283,7 +289,7 @@ export default function App() {
                     <button
                       type="button"
                       className="chip-remove"
-                      onClick={() => removeSearchToken(token)}
+                      onClick={() => removeToken(token, setSearchTokens)}
                       aria-label={`Remove ${token}`}
                     >
                       ×
@@ -295,12 +301,40 @@ export default function App() {
                   className="search-input"
                   placeholder="Type keyword and press Enter"
                   value={searchInput}
-                  onChange={handleSearchInput}
-                  onKeyDown={handleSearchKeyDown}
+                  onChange={(event) => handleTokenInput(event, setSearchInput, setSearchTokens)}
+                  onKeyDown={(event) =>
+                    handleTokenKeyDown(event, searchInput, setSearchInput, setSearchTokens)
+                  }
                 />
               </div>
-              {searchTokens.length > 0 ? (
-                <button type="button" className="chip-clear" onClick={clearSearchTokens}>
+              <label className="search-label" htmlFor="suite-exclude">Exclude keywords (AND)</label>
+              <div className="chip-input" onClick={() => document.getElementById("suite-exclude")?.focus()}>
+                {excludeTokens.map((token) => (
+                  <span key={token} className="chip chip-exclude">
+                    {token}
+                    <button
+                      type="button"
+                      className="chip-remove"
+                      onClick={() => removeToken(token, setExcludeTokens)}
+                      aria-label={`Remove ${token}`}
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+                <input
+                  id="suite-exclude"
+                  className="search-input"
+                  placeholder="Type keyword to exclude and press Enter"
+                  value={excludeInput}
+                  onChange={(event) => handleTokenInput(event, setExcludeInput, setExcludeTokens)}
+                  onKeyDown={(event) =>
+                    handleTokenKeyDown(event, excludeInput, setExcludeInput, setExcludeTokens)
+                  }
+                />
+              </div>
+              {searchTokens.length > 0 || excludeTokens.length > 0 ? (
+                <button type="button" className="chip-clear" onClick={clearFilters}>
                   Clear all
                 </button>
               ) : null}

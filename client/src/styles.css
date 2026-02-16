@@ -208,6 +208,11 @@ h1 {
   letter-spacing: 0.04em;
 }
 
+.chip-exclude {
+  background: #f7d6d8;
+  color: #9a1d1f;
+}
+
 .chip-remove {
   border: none;
   background: transparent;
