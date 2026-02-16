@@ -58,16 +58,19 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [sort, setSort] = useState(defaultSort);
-  const [search, setSearch] = useState("");
+  const [searchInput, setSearchInput] = useState("");
+  const [searchTokens, setSearchTokens] = useState([]);
 
   const filteredRows = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    if (!query) {
+    if (searchTokens.length === 0) {
       return rows;
     }
 
-    return rows.filter((row) => row.suitePath.toLowerCase().includes(query));
-  }, [rows, search]);
+    return rows.filter((row) => {
+      const suiteName = row.suitePath.toLowerCase();
+      return searchTokens.every((token) => suiteName.includes(token));
+    });
+  }, [rows, searchTokens]);
 
   const sortedRows = useMemo(() => {
     const data = [...filteredRows];
@@ -87,6 +90,30 @@ export default function App() {
     return data;
   }, [filteredRows, sort]);
 
+  const totals = useMemo(() => {
+    const validRows = sortedRows.filter(row => !row.error);
+    const totalPassed = validRows.reduce((sum, row) => sum + row.passed, 0);
+    const totalFailed = validRows.reduce((sum, row) => sum + row.failed, 0);
+    const totalBlocked = validRows.reduce((sum, row) => sum + row.blocked, 0);
+    const totalNA = validRows.reduce((sum, row) => sum + row.na, 0);
+    const totalActive = validRows.reduce((sum, row) => sum + row.active, 0);
+    const totalAll = totalPassed + totalFailed + totalBlocked + totalNA + totalActive;
+    const passRatio = totalPassed + totalFailed > 0 ? totalPassed / (totalPassed + totalFailed) : 0;
+    const progressDenom = totalAll - totalNA;
+    const progress = progressDenom > 0 ? (totalPassed + totalFailed) / progressDenom : 0;
+
+    return {
+      passed: totalPassed,
+      failed: totalFailed,
+      blocked: totalBlocked,
+      na: totalNA,
+      active: totalActive,
+      total: totalAll,
+      passRatio,
+      progress,
+    };
+  }, [sortedRows]);
+
   const handleSort = (key) => {
     setSort((prev) => {
       if (prev.key === key) {
@@ -94,6 +121,49 @@ export default function App() {
       }
       return { key, direction: "asc" };
     });
+  };
+
+  const addSearchToken = (value) => {
+    const token = value.trim().toLowerCase();
+    if (!token) {
+      return;
+    }
+
+    setSearchTokens((prev) => (prev.includes(token) ? prev : [...prev, token]));
+  };
+
+  const removeSearchToken = (token) => {
+    setSearchTokens((prev) => prev.filter((item) => item !== token));
+  };
+
+  const clearSearchTokens = () => {
+    setSearchTokens([]);
+    setSearchInput("");
+  };
+
+  const handleSearchInput = (event) => {
+    const value = event.target.value;
+    if (value.includes(",")) {
+      const parts = value.split(",");
+      const lastPart = parts.pop();
+      parts.forEach(addSearchToken);
+      setSearchInput(lastPart || "");
+      return;
+    }
+
+    setSearchInput(value);
+  };
+
+  const handleSearchKeyDown = (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      addSearchToken(searchInput);
+      setSearchInput("");
+    }
+
+    if (event.key === "Backspace" && !searchInput) {
+      setSearchTokens((prev) => prev.slice(0, -1));
+    }
   };
 
   const handleScan = async () => {
@@ -128,7 +198,7 @@ export default function App() {
         ...row,
         passRatio: row.passed + row.failed > 0 ? row.passed / (row.passed + row.failed) : 0
       })) : []);
-      setSearch("");
+      clearSearchTokens();
     } catch (err) {
       setError(err.message || "Scan failed");
     } finally {
@@ -205,14 +275,35 @@ export default function App() {
           </div>
           <div className="table-actions">
             <div className="search">
-              <label className="search-label" htmlFor="suite-search">Search suites</label>
-              <input
-                id="suite-search"
-                className="search-input"
-                placeholder="Filter by suite name"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-              />
+              <label className="search-label" htmlFor="suite-search">Search suites (AND)</label>
+              <div className="chip-input" onClick={() => document.getElementById("suite-search")?.focus()}>
+                {searchTokens.map((token) => (
+                  <span key={token} className="chip">
+                    {token}
+                    <button
+                      type="button"
+                      className="chip-remove"
+                      onClick={() => removeSearchToken(token)}
+                      aria-label={`Remove ${token}`}
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+                <input
+                  id="suite-search"
+                  className="search-input"
+                  placeholder="Type keyword and press Enter"
+                  value={searchInput}
+                  onChange={handleSearchInput}
+                  onKeyDown={handleSearchKeyDown}
+                />
+              </div>
+              {searchTokens.length > 0 ? (
+                <button type="button" className="chip-clear" onClick={clearSearchTokens}>
+                  Clear all
+                </button>
+              ) : null}
             </div>
             <button
               className="export"
@@ -246,6 +337,29 @@ export default function App() {
               </tr>
             </thead>
             <tbody>
+              {sortedRows.length > 0 && !loading ? (
+                <tr className="total-row">
+                  <td className="suite">TOTAL ({sortedRows.length} suites)</td>
+                  <td><strong>{totals.passed}</strong></td>
+                  <td><strong>{totals.failed}</strong></td>
+                  <td><strong>{totals.blocked}</strong></td>
+                  <td><strong>{totals.na}</strong></td>
+                  <td><strong>{totals.active}</strong></td>
+                  <td><strong>{totals.total}</strong></td>
+                  <td>
+                    <span className={passRatioClass(totals.passRatio)}>
+                      <strong>
+                        {totals.passed + totals.failed > 0 ? formatPercent(totals.passRatio) : "N/A"}
+                      </strong>
+                    </span>
+                  </td>
+                  <td>
+                    <span className={progressClass(totals.progress)}>
+                      <strong>{formatPercent(totals.progress)}</strong>
+                    </span>
+                  </td>
+                </tr>
+              ) : null}
               {sortedRows.length === 0 && !loading ? (
                 <tr>
                   <td colSpan={columns.length} className="empty">

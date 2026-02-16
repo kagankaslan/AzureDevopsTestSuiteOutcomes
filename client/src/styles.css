@@ -3,8 +3,8 @@
 :root {
   color-scheme: light;
   font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
-  background: radial-gradient(circle at top, #fef2d6, #f7f9fc 45%, #e9f4f1 100%);
-  color: #1b2233;
+  background: radial-gradient(circle at top, #f7fafc, #f2f6fb 50%, #e9eff7 100%);
+  color: #0f2a3d;
 }
 
 * {
@@ -41,7 +41,7 @@ body {
   font-weight: 600;
   font-size: 12px;
   margin: 0 0 12px;
-  color: #4b6b68;
+  color: #2b4f6a;
 }
 
 h1 {
@@ -53,15 +53,15 @@ h1 {
 .subtitle {
   font-size: 16px;
   max-width: 540px;
-  color: #42516a;
+  color: #344b5f;
 }
 
 .card {
   background: #ffffffcc;
-  border: 1px solid #dde7eb;
+  border: 1px solid #d6e2ee;
   border-radius: 18px;
   padding: 24px;
-  box-shadow: 0 20px 50px rgba(29, 54, 62, 0.1);
+  box-shadow: 0 20px 50px rgba(16, 42, 61, 0.12);
   backdrop-filter: blur(8px);
 }
 
@@ -75,7 +75,7 @@ h1 {
   width: 100%;
   padding: 12px 14px;
   border-radius: 10px;
-  border: 1px solid #c8d4dc;
+  border: 1px solid #c7d7e4;
   font-size: 14px;
   font-family: inherit;
 }
@@ -91,7 +91,7 @@ h1 {
   padding: 12px 16px;
   border-radius: 12px;
   border: none;
-  background: linear-gradient(120deg, #2e8f80, #2c6da4);
+  background: linear-gradient(120deg, #d7272a, #b91b1e);
   color: #f5f7fb;
   font-weight: 600;
   cursor: pointer;
@@ -106,7 +106,7 @@ h1 {
 
 .action:not(:disabled):hover {
   transform: translateY(-1px);
-  box-shadow: 0 10px 25px rgba(46, 111, 164, 0.3);
+  box-shadow: 0 10px 25px rgba(185, 27, 30, 0.25);
 }
 
 .error {
@@ -117,10 +117,10 @@ h1 {
 
 .table-wrap {
   background: #ffffffb8;
-  border: 1px solid #dde7eb;
+  border: 1px solid #d6e2ee;
   border-radius: 22px;
   padding: 20px;
-  box-shadow: 0 18px 40px rgba(29, 54, 62, 0.08);
+  box-shadow: 0 18px 40px rgba(16, 42, 61, 0.08);
   backdrop-filter: blur(8px);
 }
 
@@ -138,7 +138,7 @@ h1 {
 
 .hint {
   font-size: 13px;
-  color: #5d6b84;
+  color: #47607a;
 }
 
 .table-actions {
@@ -147,13 +147,15 @@ h1 {
   gap: 12px;
   flex-wrap: wrap;
   justify-content: flex-end;
+  margin-left: auto;
 }
 
 .search {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  min-width: min(260px, 100%);
+  width: 100%;
+  max-width: 100%;
 }
 
 .search-label {
@@ -161,28 +163,85 @@ h1 {
   text-transform: uppercase;
   letter-spacing: 0.12em;
   font-weight: 600;
-  color: #516178;
+  color: #2f5169;
+}
+
+.chip-input {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid #c7d7e4;
+  background: #ffffff;
+  min-height: 46px;
+  width: 100%;
+}
+
+.chip-input:focus-within {
+  outline: 2px solid #2e8f80;
+  border-color: transparent;
 }
 
 .search-input {
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid #c8d4dc;
+  border: none;
+  outline: none;
+  flex: 1;
+  min-width: 160px;
   font-size: 14px;
   font-family: inherit;
+  padding: 6px 4px;
+  background: transparent;
 }
 
-.search-input:focus {
-  outline: 2px solid #2e8f80;
-  border-color: transparent;
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #e8f1f8;
+  color: #12344a;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.chip-remove {
+  border: none;
+  background: transparent;
+  color: #516178;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.chip-remove:hover {
+  color: #1d3e52;
+}
+
+.chip-clear {
+  align-self: flex-end;
+  border: none;
+  background: transparent;
+  color: #b91b1e;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+
+.chip-clear:hover {
+  color: #8f1417;
 }
 
 .export {
   padding: 10px 16px;
   border-radius: 10px;
-  border: 1px solid #2c6da4;
-  background: #f2f7fc;
-  color: #1d3e52;
+  border: 1px solid #c7d7e4;
+  background: #f1f5fb;
+  color: #12344a;
   font-weight: 600;
   cursor: pointer;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -196,7 +255,7 @@ h1 {
 
 .export:not(:disabled):hover {
   transform: translateY(-1px);
-  box-shadow: 0 10px 18px rgba(44, 109, 164, 0.18);
+  box-shadow: 0 10px 18px rgba(15, 42, 61, 0.16);
 }
 
 .table-scroll {
@@ -220,15 +279,15 @@ th {
   font-size: 13px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #516178;
+  color: #2f5169;
   cursor: pointer;
   position: sticky;
   top: 0;
-  background: #f6f8fb;
+  background: #f1f5fb;
 }
 
 th.active {
-  color: #1d3e52;
+  color: #0f2a3d;
 }
 
 .sort-indicator {
@@ -248,6 +307,22 @@ tbody tr:last-child {
 tbody tr.error-row {
   background: #fef5f6;
   opacity: 0.85;
+}
+
+tbody tr.total-row {
+  background: linear-gradient(135deg, #eef4fb 0%, #e4eef7 100%);
+  border-top: 2px solid #b91b1e;
+  border-bottom: 2px solid #b91b1e;
+  font-weight: 600;
+  position: sticky;
+  top: 41px;
+  z-index: 1;
+}
+
+tbody tr.total-row td {
+  padding: 14px;
+  font-size: 14px;
+  color: #0f2a3d;
 }
 
 .suite {
@@ -282,18 +357,18 @@ tbody tr.error-row {
 }
 
 .progress.good {
-  background: #e8f6ef;
-  color: #1e6f4f;
+  background: #e4f3ec;
+  color: #1b6447;
 }
 
 .progress.mid {
-  background: #fff0db;
-  color: #9b5d13;
+  background: #ffe8cf;
+  color: #9b4d10;
 }
 
 .progress.low {
-  background: #fde2e1;
-  color: #9c2424;
+  background: #f7d6d8;
+  color: #9a1d1f;
 }
 
 .ratio {
@@ -305,23 +380,23 @@ tbody tr.error-row {
 }
 
 .ratio.good {
-  background: #e8f6ef;
-  color: #1e6f4f;
+  background: #e4f3ec;
+  color: #1b6447;
 }
 
 .ratio.mid {
-  background: #fff0db;
-  color: #9b5d13;
+  background: #ffe8cf;
+  color: #9b4d10;
 }
 
 .ratio.low {
-  background: #fde2e1;
-  color: #9c2424;
+  background: #f7d6d8;
+  color: #9a1d1f;
 }
 
 .ratio.neutral {
-  background: #f0f4f8;
-  color: #516178;
+  background: #eef2f7;
+  color: #50627a;
 }
 
 .loading {
@@ -331,7 +406,7 @@ tbody tr.error-row {
   background: #ffffffd9;
   padding: 12px 18px;
   border-radius: 999px;
-  border: 1px solid #dde7eb;
+  border: 1px solid #d6e2ee;
   width: fit-content;
   animation: slideIn 0.4s ease;
 }
@@ -340,8 +415,8 @@ tbody tr.error-row {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  border: 2px solid #c3d7de;
-  border-top-color: #2e8f80;
+  border: 2px solid #c7d7e4;
+  border-top-color: #b91b1e;
   animation: spin 1s linear infinite;
 }
 

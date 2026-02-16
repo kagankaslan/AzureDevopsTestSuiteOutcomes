@@ -28,8 +28,8 @@ async function retryRequest(fn, maxRetries = 3) {
         throw error;
       }
       
-      // Retry on 503, 429, or network errors
-      if (status === 503 || status === 429 || !status) {
+      // Retry on 502/503/504, 429, or network errors
+      if (status === 502 || status === 503 || status === 504 || status === 429 || !status) {
         const delay = Math.min(1000 * Math.pow(2, attempt), 8000);
         await sleep(delay);
         continue;

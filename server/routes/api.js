@@ -9,6 +9,23 @@ const {
 
 const router = express.Router();
 
+async function mapWithConcurrency(items, limit, mapper) {
+  const results = new Array(items.length);
+  let index = 0;
+
+  async function worker() {
+    while (index < items.length) {
+      const current = index;
+      index += 1;
+      results[current] = await mapper(items[current], current);
+    }
+  }
+
+  const workers = Array.from({ length: Math.min(limit, items.length) }, () => worker());
+  await Promise.all(workers);
+  return results;
+}
+
 router.post("/scan", async (req, res, next) => {
   try {
     const { executeUrl, pat: requestPat } = req.body || {};
@@ -29,8 +46,11 @@ router.post("/scan", async (req, res, next) => {
 
     const suites = await buildSuiteList({ ...parsed, pat });
 
-    const aggregates = await Promise.all(
-      suites.map(async (suite) => {
+    const concurrency = Number(process.env.ADO_SUITE_CONCURRENCY || 4);
+    const aggregates = await mapWithConcurrency(
+      suites,
+      Number.isFinite(concurrency) && concurrency > 0 ? concurrency : 4,
+      async (suite) => {
         try {
           let points;
           try {
@@ -94,7 +114,7 @@ router.post("/scan", async (req, res, next) => {
             error: errorMsg,
           };
         }
-      })
+      }
     );
 
     res.json(aggregates.filter(Boolean));
