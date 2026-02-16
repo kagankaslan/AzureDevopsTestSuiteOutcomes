@@ -9,7 +9,8 @@ const columns = [
   { key: "na", label: "N/A" },
   { key: "active", label: "Active" },
   { key: "total", label: "Total" },
-  { key: "progress", label: "Progress %" },
+  { key: "passRatio", label: "Pass Ratio" },
+  { key: "progress", label: "Progress" },
 ];
 
 const defaultSort = { key: "suitePath", direction: "asc" };
@@ -27,6 +28,20 @@ function progressClass(value) {
     return "progress mid";
   }
   return "progress low";
+}
+
+function passRatioClass(value) {
+  if (isNaN(value) || !isFinite(value)) {
+    return "ratio neutral";
+  }
+  const percent = value * 100;
+  if (percent > 85) {
+    return "ratio good";
+  }
+  if (percent >= 60) {
+    return "ratio mid";
+  }
+  return "ratio low";
 }
 
 function formatTimestamp(date = new Date()) {
@@ -109,7 +124,10 @@ export default function App() {
         throw new Error(message);
       }
 
-      setRows(Array.isArray(data) ? data : []);
+      setRows(Array.isArray(data) ? data.map(row => ({
+        ...row,
+        passRatio: row.passed + row.failed > 0 ? row.passed / (row.passed + row.failed) : 0
+      })) : []);
       setSearch("");
     } catch (err) {
       setError(err.message || "Scan failed");
@@ -133,6 +151,7 @@ export default function App() {
         "N/A": row.na,
         Active: row.active,
         Total: row.total,
+        "Pass Ratio": row.passRatio > 0 ? Number((row.passRatio * 100).toFixed(1)) : 0,
         "Progress %": Number((row.progress * 100).toFixed(1)),
       }));
 
@@ -248,6 +267,15 @@ export default function App() {
                   <td>{row.error ? "—" : row.na}</td>
                   <td>{row.error ? "—" : row.active}</td>
                   <td>{row.error ? "—" : row.total}</td>
+                  <td>
+                    {row.error ? (
+                      "—"
+                    ) : (
+                      <span className={passRatioClass(row.passRatio)}>
+                        {row.passed + row.failed > 0 ? formatPercent(row.passRatio) : "N/A"}
+                      </span>
+                    )}
+                  </td>
                   <td>
                     {row.error ? (
                       "—"

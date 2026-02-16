@@ -296,6 +296,34 @@ tbody tr.error-row {
   color: #9c2424;
 }
 
+.ratio {
+  display: inline-flex;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.ratio.good {
+  background: #e8f6ef;
+  color: #1e6f4f;
+}
+
+.ratio.mid {
+  background: #fff0db;
+  color: #9b5d13;
+}
+
+.ratio.low {
+  background: #fde2e1;
+  color: #9c2424;
+}
+
+.ratio.neutral {
+  background: #f0f4f8;
+  color: #516178;
+}
+
 .loading {
   display: inline-flex;
   gap: 12px;
