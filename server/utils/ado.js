@@ -140,6 +140,41 @@ async function fetchSuiteTestCases({ server, collection, project, planId, suiteI
   }));
 }
 
+async function fetchSuiteRequirements({ server, collection, project, planId, suiteId, pat }) {
+  const client = createClient(pat);
+  
+  try {
+    // First, get the suite details to find requirement IDs
+    const suiteUrl = `${server}/${collection}/${project}/_apis/testplan/Plans/${planId}/Suites/${suiteId}?api-version=7.1`;
+    const suiteResponse = await retryRequest(() => client.get(suiteUrl));
+    const suiteData = suiteResponse.data || {};
+    
+    // Check if this is a requirement-based suite
+    const requirementId = suiteData.requirementId;
+    
+    if (!requirementId) {
+      return null;
+    }
+    
+    // Fetch the requirement work item details
+    const workItemUrl = `${server}/${collection}/_apis/wit/workitems/${requirementId}?fields=System.AssignedTo&api-version=7.1`;
+    const workItemResponse = await retryRequest(() => client.get(workItemUrl));
+    const workItemData = workItemResponse.data || {};
+    const fields = workItemData.fields || {};
+    
+    // Extract assigned to information
+    const assignedTo = fields['System.AssignedTo'];
+    if (assignedTo && assignedTo.displayName) {
+      return assignedTo.displayName;
+    }
+    
+    return null;
+  } catch (error) {
+    // If requirement fetch fails, return null (not all suites have requirements)
+    return null;
+  }
+}
+
 function summarizeOutcomes(points) {
   const summary = {
     passed: 0,
@@ -176,5 +211,6 @@ module.exports = {
   buildSuiteList,
   fetchSuitePoints,
   fetchSuiteTestCases,
+  fetchSuiteRequirements,
   summarizeOutcomes,
 };

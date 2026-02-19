@@ -3,6 +3,7 @@ import * as XLSX from "xlsx";
 
 const columns = [
   { key: "suitePath", label: "Suite" },
+  { key: "assignedTo", label: "Assigned To" },
   { key: "passed", label: "Passed" },
   { key: "failed", label: "Failed" },
   { key: "blocked", label: "Blocked" },
@@ -62,9 +63,19 @@ export default function App() {
   const [searchTokens, setSearchTokens] = useState([]);
   const [excludeInput, setExcludeInput] = useState("");
   const [excludeTokens, setExcludeTokens] = useState([]);
+  const [assigneeFilter, setAssigneeFilter] = useState("");
+
+  const uniqueAssignees = useMemo(() => {
+    const assignees = new Set();
+    rows.forEach((row) => {
+      const assignee = row.assignedTo || "Unassigned";
+      assignees.add(assignee);
+    });
+    return Array.from(assignees).sort();
+  }, [rows]);
 
   const filteredRows = useMemo(() => {
-    if (searchTokens.length === 0 && excludeTokens.length === 0) {
+    if (searchTokens.length === 0 && excludeTokens.length === 0 && !assigneeFilter) {
       return rows;
     }
 
@@ -72,9 +83,10 @@ export default function App() {
       const suiteName = row.suitePath.toLowerCase();
       const includeMatch = searchTokens.every((token) => suiteName.includes(token));
       const excludeMatch = excludeTokens.some((token) => suiteName.includes(token));
-      return includeMatch && !excludeMatch;
+      const assigneeMatch = !assigneeFilter || (row.assignedTo || "Unassigned") === assigneeFilter;
+      return includeMatch && !excludeMatch && assigneeMatch;
     });
-  }, [rows, searchTokens, excludeTokens]);
+  }, [rows, searchTokens, excludeTokens, assigneeFilter]);
 
   const sortedRows = useMemo(() => {
     const data = [...filteredRows];
@@ -145,6 +157,7 @@ export default function App() {
     setSearchInput("");
     setExcludeTokens([]);
     setExcludeInput("");
+    setAssigneeFilter("");
   };
 
   const handleTokenInput = (event, setInput, setTokens) => {
@@ -221,6 +234,7 @@ export default function App() {
       .filter((row) => !row.error)
       .map((row) => ({
         Suite: row.suitePath,
+        "Assigned To": row.assignedTo || "Unassigned",
         Passed: row.passed,
         Failed: row.failed,
         Blocked: row.blocked,
@@ -333,7 +347,21 @@ export default function App() {
                   }
                 />
               </div>
-              {searchTokens.length > 0 || excludeTokens.length > 0 ? (
+              <label className="search-label" htmlFor="assignee-filter">Assigned To</label>
+              <select
+                id="assignee-filter"
+                className="assignee-dropdown"
+                value={assigneeFilter}
+                onChange={(event) => setAssigneeFilter(event.target.value)}
+              >
+                <option value="">All Assignees</option>
+                {uniqueAssignees.map((assignee) => (
+                  <option key={assignee} value={assignee}>
+                    {assignee}
+                  </option>
+                ))}
+              </select>
+              {searchTokens.length > 0 || excludeTokens.length > 0 || assigneeFilter ? (
                 <button type="button" className="chip-clear" onClick={clearFilters}>
                   Clear all
                 </button>
@@ -374,6 +402,7 @@ export default function App() {
               {sortedRows.length > 0 && !loading ? (
                 <tr className="total-row">
                   <td className="suite">TOTAL ({sortedRows.length} suites)</td>
+                  <td>—</td>
                   <td><strong>{totals.passed}</strong></td>
                   <td><strong>{totals.failed}</strong></td>
                   <td><strong>{totals.blocked}</strong></td>
@@ -409,6 +438,7 @@ export default function App() {
                     {row.suitePath}
                     {row.error ? <span className="error-badge">{row.error}</span> : null}
                   </td>
+                  <td>{row.assignedTo || "Unassigned"}</td>
                   <td>{row.error ? "—" : row.passed}</td>
                   <td>{row.error ? "—" : row.failed}</td>
                   <td>{row.error ? "—" : row.blocked}</td>

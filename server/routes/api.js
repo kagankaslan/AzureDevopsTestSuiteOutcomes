@@ -4,6 +4,7 @@ const {
   buildSuiteList,
   fetchSuitePoints,
   fetchSuiteTestCases,
+  fetchSuiteRequirements,
   summarizeOutcomes,
 } = require("../utils/ado");
 
@@ -53,6 +54,8 @@ router.post("/scan", async (req, res, next) => {
       async (suite) => {
         try {
           let points;
+          let assignedTo = null;
+          
           try {
             points = await fetchSuitePoints({ ...parsed, pat, suiteId: suite.suiteId });
           } catch (pointsError) {
@@ -61,9 +64,16 @@ router.post("/scan", async (req, res, next) => {
             // 401 on points fetch means requirement-based suite - try test cases API
             if (status === 401) {
               points = await fetchSuiteTestCases({ ...parsed, pat, suiteId: suite.suiteId });
+              // Also fetch requirement assignee for requirement-based suites
+              assignedTo = await fetchSuiteRequirements({ ...parsed, pat, suiteId: suite.suiteId });
             } else {
               throw pointsError;
             }
+          }
+          
+          // Try to fetch assignee even if not a requirement-based suite
+          if (!assignedTo) {
+            assignedTo = await fetchSuiteRequirements({ ...parsed, pat, suiteId: suite.suiteId });
           }
           
           const summary = summarizeOutcomes(points);
@@ -82,6 +92,7 @@ router.post("/scan", async (req, res, next) => {
             active: summary.active,
             total: summary.total,
             progress: summary.progress,
+            assignedTo: assignedTo || "Unassigned",
             error: null,
           };
         } catch (error) {
@@ -111,6 +122,7 @@ router.post("/scan", async (req, res, next) => {
             active: 0,
             total: 0,
             progress: 0,
+            assignedTo: "Unassigned",
             error: errorMsg,
           };
         }
