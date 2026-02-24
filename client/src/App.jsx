@@ -2,16 +2,26 @@ import { useMemo, useState } from "react";
 import * as XLSX from "xlsx";
 
 const columns = [
-  { key: "suitePath", label: "Suite" },
-  { key: "assignedTo", label: "Assigned To" },
-  { key: "passed", label: "Passed" },
-  { key: "failed", label: "Failed" },
-  { key: "blocked", label: "Blocked" },
-  { key: "na", label: "N/A" },
-  { key: "active", label: "Active" },
-  { key: "total", label: "Total" },
-  { key: "passRatio", label: "Pass Ratio" },
-  { key: "progress", label: "Progress" },
+  { key: "suitePath", label: "Suite", group: "info" },
+  { key: "assignedTo", label: "Assigned To", group: "info" },
+  { key: "reviews", label: "Reviews", group: "bugs" },
+  { key: "criticalHighBugs", label: "Critical/High Bugs", group: "bugs" },
+  { key: "mediumLowBugs", label: "Medium/Low Bugs", group: "bugs" },
+  { key: "passed", label: "Passed", group: "outcomes" },
+  { key: "failed", label: "Failed", group: "outcomes" },
+  { key: "blocked", label: "Blocked", group: "outcomes" },
+  { key: "na", label: "N/A", group: "outcomes" },
+  { key: "active", label: "Active", group: "outcomes" },
+  { key: "total", label: "Total", group: "outcomes" },
+  { key: "passRatio", label: "Pass Ratio", group: "metrics" },
+  { key: "progress", label: "Progress", group: "metrics" },
+];
+
+const columnGroups = [
+  { key: "info", label: "Suite Info", span: 2 },
+  { key: "bugs", label: "Reviews & Bugs", span: 3 },
+  { key: "outcomes", label: "Test Case Outcomes", span: 6 },
+  { key: "metrics", label: "Metrics", span: 2 },
 ];
 
 const defaultSort = { key: "suitePath", direction: "asc" };
@@ -108,6 +118,9 @@ export default function App() {
 
   const totals = useMemo(() => {
     const validRows = sortedRows.filter(row => !row.error);
+    const totalReviews = validRows.reduce((sum, row) => sum + (row.reviews || 0), 0);
+    const totalCriticalHighBugs = validRows.reduce((sum, row) => sum + (row.criticalHighBugs || 0), 0);
+    const totalMediumLowBugs = validRows.reduce((sum, row) => sum + (row.mediumLowBugs || 0), 0);
     const totalPassed = validRows.reduce((sum, row) => sum + row.passed, 0);
     const totalFailed = validRows.reduce((sum, row) => sum + row.failed, 0);
     const totalBlocked = validRows.reduce((sum, row) => sum + row.blocked, 0);
@@ -119,6 +132,9 @@ export default function App() {
     const progress = progressDenom > 0 ? (totalPassed + totalFailed) / progressDenom : 0;
 
     return {
+      reviews: totalReviews,
+      criticalHighBugs: totalCriticalHighBugs,
+      mediumLowBugs: totalMediumLowBugs,
       passed: totalPassed,
       failed: totalFailed,
       blocked: totalBlocked,
@@ -235,6 +251,9 @@ export default function App() {
       .map((row) => ({
         Suite: row.suitePath,
         "Assigned To": row.assignedTo || "Unassigned",
+        Reviews: row.reviews || 0,
+        "Critical/High Bugs": row.criticalHighBugs || 0,
+        "Medium/Low Bugs": row.mediumLowBugs || 0,
         Passed: row.passed,
         Failed: row.failed,
         Blocked: row.blocked,
@@ -379,12 +398,23 @@ export default function App() {
         <div className="table-scroll">
           <table>
             <thead>
+              <tr className="group-header-row">
+                {columnGroups.map((group) => (
+                  <th
+                    key={group.key}
+                    colSpan={group.span}
+                    className={`group-header group-${group.key}`}
+                  >
+                    {group.label}
+                  </th>
+                ))}
+              </tr>
               <tr>
                 {columns.map((column) => (
                   <th
                     key={column.key}
                     onClick={() => handleSort(column.key)}
-                    className={sort.key === column.key ? "active" : ""}
+                    className={`col-${column.group}${sort.key === column.key ? " active" : ""}`}
                   >
                     {column.key === "suitePath" 
                       ? `${column.label} (${sortedRows.length})`
@@ -401,22 +431,25 @@ export default function App() {
             <tbody>
               {sortedRows.length > 0 && !loading ? (
                 <tr className="total-row">
-                  <td className="suite">TOTAL ({sortedRows.length} suites)</td>
-                  <td>—</td>
-                  <td><strong>{totals.passed}</strong></td>
-                  <td><strong>{totals.failed}</strong></td>
-                  <td><strong>{totals.blocked}</strong></td>
-                  <td><strong>{totals.na}</strong></td>
-                  <td><strong>{totals.active}</strong></td>
-                  <td><strong>{totals.total}</strong></td>
-                  <td>
+                  <td className="suite col-info">TOTAL ({sortedRows.length} suites)</td>
+                  <td className="col-info">—</td>
+                  <td className="col-bugs"><strong>{totals.reviews}</strong></td>
+                  <td className="col-bugs"><strong>{totals.criticalHighBugs}</strong></td>
+                  <td className="col-bugs"><strong>{totals.mediumLowBugs}</strong></td>
+                  <td className="col-outcomes"><strong>{totals.passed}</strong></td>
+                  <td className="col-outcomes"><strong>{totals.failed}</strong></td>
+                  <td className="col-outcomes"><strong>{totals.blocked}</strong></td>
+                  <td className="col-outcomes"><strong>{totals.na}</strong></td>
+                  <td className="col-outcomes"><strong>{totals.active}</strong></td>
+                  <td className="col-outcomes"><strong>{totals.total}</strong></td>
+                  <td className="col-metrics">
                     <span className={passRatioClass(totals.passRatio)}>
                       <strong>
                         {totals.passed + totals.failed > 0 ? formatPercent(totals.passRatio) : "N/A"}
                       </strong>
                     </span>
                   </td>
-                  <td>
+                  <td className="col-metrics">
                     <span className={progressClass(totals.progress)}>
                       <strong>{formatPercent(totals.progress)}</strong>
                     </span>
@@ -434,18 +467,21 @@ export default function App() {
               ) : null}
               {sortedRows.map((row) => (
                 <tr key={row.suiteId} className={row.error ? "error-row" : ""}>
-                  <td className="suite">
+                  <td className="suite col-info">
                     {row.suitePath}
                     {row.error ? <span className="error-badge">{row.error}</span> : null}
                   </td>
-                  <td>{row.assignedTo || "Unassigned"}</td>
-                  <td>{row.error ? "—" : row.passed}</td>
-                  <td>{row.error ? "—" : row.failed}</td>
-                  <td>{row.error ? "—" : row.blocked}</td>
-                  <td>{row.error ? "—" : row.na}</td>
-                  <td>{row.error ? "—" : row.active}</td>
-                  <td>{row.error ? "—" : row.total}</td>
-                  <td>
+                  <td className="col-info">{row.assignedTo || "Unassigned"}</td>
+                  <td className="col-bugs">{row.error ? "—" : row.reviews}</td>
+                  <td className="col-bugs">{row.error ? "—" : row.criticalHighBugs}</td>
+                  <td className="col-bugs">{row.error ? "—" : row.mediumLowBugs}</td>
+                  <td className="col-outcomes">{row.error ? "—" : row.passed}</td>
+                  <td className="col-outcomes">{row.error ? "—" : row.failed}</td>
+                  <td className="col-outcomes">{row.error ? "—" : row.blocked}</td>
+                  <td className="col-outcomes">{row.error ? "—" : row.na}</td>
+                  <td className="col-outcomes">{row.error ? "—" : row.active}</td>
+                  <td className="col-outcomes">{row.error ? "—" : row.total}</td>
+                  <td className="col-metrics">
                     {row.error ? (
                       "—"
                     ) : (
@@ -454,7 +490,7 @@ export default function App() {
                       </span>
                     )}
                   </td>
-                  <td>
+                  <td className="col-metrics">
                     {row.error ? (
                       "—"
                     ) : (

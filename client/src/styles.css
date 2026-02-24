@@ -314,6 +314,108 @@ th {
   background: #f1f5fb;
 }
 
+/* Column group header row */
+.group-header-row th {
+  cursor: default;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 8px 14px;
+  border-bottom: 2px solid #d6e2ee;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+
+.group-header-row + tr th {
+  position: sticky;
+  top: 35px;
+  z-index: 2;
+}
+
+/* Group header colors */
+.group-header.group-info {
+  background: #e3edf7;
+  color: #1a3a54;
+  border-right: 2px solid #cbd8e6;
+}
+
+.group-header.group-bugs {
+  background: #fce8e9;
+  color: #8b1a1d;
+  border-right: 2px solid #f0c4c6;
+}
+
+.group-header.group-outcomes {
+  background: #e2f4ef;
+  color: #145c44;
+  border-right: 2px solid #bde0d2;
+}
+
+.group-header.group-metrics {
+  background: #fff3e0;
+  color: #7a4a0a;
+}
+
+/* Column cell colors */
+th.col-info,
+td.col-info {
+  background-color: rgba(214, 230, 247, 0.25);
+}
+
+th.col-bugs,
+td.col-bugs {
+  background-color: rgba(252, 216, 218, 0.22);
+  text-align: center;
+}
+
+th.col-outcomes,
+td.col-outcomes {
+  background-color: rgba(210, 240, 228, 0.22);
+  text-align: center;
+}
+
+th.col-metrics,
+td.col-metrics {
+  background-color: rgba(255, 236, 204, 0.25);
+  text-align: center;
+}
+
+/* Group border separators */
+th.col-info:last-of-type,
+td.col-info:nth-child(2) {
+  border-right: 2px solid #cbd8e6;
+}
+
+td.col-bugs:nth-child(5),
+th.col-bugs:nth-child(5) {
+  border-right: 2px solid #f0c4c6;
+}
+
+td.col-outcomes:nth-child(11),
+th.col-outcomes:nth-child(11) {
+  border-right: 2px solid #bde0d2;
+}
+
+/* Total row group colors */
+.total-row td.col-info {
+  background: linear-gradient(135deg, #dbe8f5 0%, #d0dfee 100%);
+}
+
+.total-row td.col-bugs {
+  background: linear-gradient(135deg, #fbe0e1 0%, #f5d2d3 100%);
+}
+
+.total-row td.col-outcomes {
+  background: linear-gradient(135deg, #d8f0e6 0%, #cee8dc 100%);
+}
+
+.total-row td.col-metrics {
+  background: linear-gradient(135deg, #ffefd6 0%, #ffe6c2 100%);
+}
+
 th.active {
   color: #0f2a3d;
 }

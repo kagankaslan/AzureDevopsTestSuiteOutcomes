@@ -54,7 +54,13 @@ router.post("/scan", async (req, res, next) => {
       async (suite) => {
         try {
           let points;
-          let assignedTo = null;
+          const requirementInfo = await fetchSuiteRequirements({ ...parsed, pat, suiteId: suite.suiteId });
+
+          if (requirementInfo?.isClosed) {
+            return null;
+          }
+
+          const assignedTo = requirementInfo?.assignedTo || null;
           
           try {
             points = await fetchSuitePoints({ ...parsed, pat, suiteId: suite.suiteId });
@@ -64,16 +70,9 @@ router.post("/scan", async (req, res, next) => {
             // 401 on points fetch means requirement-based suite - try test cases API
             if (status === 401) {
               points = await fetchSuiteTestCases({ ...parsed, pat, suiteId: suite.suiteId });
-              // Also fetch requirement assignee for requirement-based suites
-              assignedTo = await fetchSuiteRequirements({ ...parsed, pat, suiteId: suite.suiteId });
             } else {
               throw pointsError;
             }
-          }
-          
-          // Try to fetch assignee even if not a requirement-based suite
-          if (!assignedTo) {
-            assignedTo = await fetchSuiteRequirements({ ...parsed, pat, suiteId: suite.suiteId });
           }
           
           const summary = summarizeOutcomes(points);
@@ -93,6 +92,9 @@ router.post("/scan", async (req, res, next) => {
             total: summary.total,
             progress: summary.progress,
             assignedTo: assignedTo || "Unassigned",
+            reviews: requirementInfo?.reviews || 0,
+            criticalHighBugs: requirementInfo?.criticalHighBugs || 0,
+            mediumLowBugs: requirementInfo?.mediumLowBugs || 0,
             error: null,
           };
         } catch (error) {
@@ -123,6 +125,9 @@ router.post("/scan", async (req, res, next) => {
             total: 0,
             progress: 0,
             assignedTo: "Unassigned",
+            reviews: 0,
+            criticalHighBugs: 0,
+            mediumLowBugs: 0,
             error: errorMsg,
           };
         }

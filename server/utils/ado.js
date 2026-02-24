@@ -140,6 +140,79 @@ async function fetchSuiteTestCases({ server, collection, project, planId, suiteI
   }));
 }
 
+async function fetchLinkedWorkItems({ server, collection, project, requirementId, pat }) {
+  const client = createClient(pat);
+  
+  try {
+    const workItemUrl = `${server}/${collection}/_apis/wit/workitems/${requirementId}?$expand=Relations&api-version=7.1`;
+    const workItemResponse = await retryRequest(() => client.get(workItemUrl));
+    const workItemData = workItemResponse.data || {};
+    const relations = workItemData.relations || [];
+    
+    // Extract unique work item IDs from relations
+    const workItemIds = new Set();
+    for (const relation of relations) {
+      if (relation.url) {
+        const match = relation.url.match(/workItems\/(\d+)$/i);
+        if (match) {
+          const linkedId = parseInt(match[1], 10);
+          if (linkedId !== requirementId) {
+            workItemIds.add(linkedId);
+          }
+        }
+      }
+    }
+    
+    let reviews = 0;
+    let criticalHighBugs = 0;
+    let mediumLowBugs = 0;
+    
+    if (workItemIds.size === 0) {
+      return { reviews: 0, criticalHighBugs: 0, mediumLowBugs: 0 };
+    }
+    
+    // Fetch details for all linked items in batches
+    const idsArray = Array.from(workItemIds);
+    const batchSize = 200;
+    
+    for (let i = 0; i < idsArray.length; i += batchSize) {
+      const batch = idsArray.slice(i, i + batchSize);
+      const fieldsUrl = `${server}/${collection}/${project}/_apis/wit/workitems?ids=${batch.join(',')}&fields=System.WorkItemType,Microsoft.VSTS.Common.Severity,System.State&api-version=7.1`;
+      
+      try {
+        const fieldsResponse = await retryRequest(() => client.get(fieldsUrl));
+        const workItems = fieldsResponse.data?.value || [];
+        
+        for (const item of workItems) {
+          const fields = item.fields || {};
+          const workItemType = fields['System.WorkItemType'] || '';
+          const state = fields['System.State'] || '';
+          
+          if (state.toLowerCase() === 'closed') continue;
+          
+          if (workItemType === 'Review') {
+            reviews++;
+          } else if (workItemType === 'Bug') {
+            const severity = fields['Microsoft.VSTS.Common.Severity'] || '';
+            if (severity === '1 - Critical' || severity === '2 - High') {
+              criticalHighBugs++;
+            } else {
+              mediumLowBugs++;
+            }
+          }
+        }
+      } catch (batchError) {
+        console.error(`Error fetching linked items for requirement ${requirementId}:`, batchError.message);
+      }
+    }
+    
+    return { reviews, criticalHighBugs, mediumLowBugs };
+  } catch (error) {
+    console.error(`Error fetching linked items for requirement ${requirementId}:`, error.message);
+    return { reviews: 0, criticalHighBugs: 0, mediumLowBugs: 0 };
+  }
+}
+
 async function fetchSuiteRequirements({ server, collection, project, planId, suiteId, pat }) {
   const client = createClient(pat);
   
@@ -157,18 +230,30 @@ async function fetchSuiteRequirements({ server, collection, project, planId, sui
     }
     
     // Fetch the requirement work item details
-    const workItemUrl = `${server}/${collection}/_apis/wit/workitems/${requirementId}?fields=System.AssignedTo&api-version=7.1`;
+    const workItemUrl = `${server}/${collection}/_apis/wit/workitems/${requirementId}?fields=System.AssignedTo,System.State&api-version=7.1`;
     const workItemResponse = await retryRequest(() => client.get(workItemUrl));
     const workItemData = workItemResponse.data || {};
     const fields = workItemData.fields || {};
-    
-    // Extract assigned to information
-    const assignedTo = fields['System.AssignedTo'];
-    if (assignedTo && assignedTo.displayName) {
-      return assignedTo.displayName;
-    }
-    
-    return null;
+
+    // Extract assigned to and state information
+    const assignedToField = fields["System.AssignedTo"];
+    const assignedTo = assignedToField && assignedToField.displayName
+      ? assignedToField.displayName
+      : null;
+    const requirementState = fields["System.State"] || null;
+
+    // Fetch linked work items
+    const linkedItems = await fetchLinkedWorkItems({ server, collection, project, requirementId, pat });
+
+    return {
+      requirementId,
+      assignedTo,
+      requirementState,
+      isClosed: typeof requirementState === "string" && requirementState.toLowerCase() === "closed",
+      reviews: linkedItems.reviews,
+      criticalHighBugs: linkedItems.criticalHighBugs,
+      mediumLowBugs: linkedItems.mediumLowBugs,
+    };
   } catch (error) {
     // If requirement fetch fails, return null (not all suites have requirements)
     return null;
