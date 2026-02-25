@@ -216,7 +216,7 @@ export default function App() {
     setError("");
 
     try {
-      const response = await fetch("/api/scan", {
+      const response = await fetch(`${import.meta.env.BASE_URL}api/scan`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ executeUrl: executeUrl.trim(), pat: pat.trim() }),
