@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 
 const columns = [
@@ -73,7 +73,19 @@ export default function App() {
   const [searchTokens, setSearchTokens] = useState([]);
   const [excludeInput, setExcludeInput] = useState("");
   const [excludeTokens, setExcludeTokens] = useState([]);
-  const [assigneeFilter, setAssigneeFilter] = useState("");
+  const [assigneeFilter, setAssigneeFilter] = useState([]);
+  const [assigneeDropdownOpen, setAssigneeDropdownOpen] = useState(false);
+  const assigneeDropdownRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (assigneeDropdownRef.current && !assigneeDropdownRef.current.contains(event.target)) {
+        setAssigneeDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const uniqueAssignees = useMemo(() => {
     const assignees = new Set();
@@ -85,7 +97,7 @@ export default function App() {
   }, [rows]);
 
   const filteredRows = useMemo(() => {
-    if (searchTokens.length === 0 && excludeTokens.length === 0 && !assigneeFilter) {
+    if (searchTokens.length === 0 && excludeTokens.length === 0 && assigneeFilter.length === 0) {
       return rows;
     }
 
@@ -93,7 +105,7 @@ export default function App() {
       const suiteName = row.suitePath.toLowerCase();
       const includeMatch = searchTokens.every((token) => suiteName.includes(token));
       const excludeMatch = excludeTokens.some((token) => suiteName.includes(token));
-      const assigneeMatch = !assigneeFilter || (row.assignedTo || "Unassigned") === assigneeFilter;
+      const assigneeMatch = assigneeFilter.length === 0 || assigneeFilter.includes(row.assignedTo || "Unassigned");
       return includeMatch && !excludeMatch && assigneeMatch;
     });
   }, [rows, searchTokens, excludeTokens, assigneeFilter]);
@@ -173,7 +185,7 @@ export default function App() {
     setSearchInput("");
     setExcludeTokens([]);
     setExcludeInput("");
-    setAssigneeFilter("");
+    setAssigneeFilter([]);
   };
 
   const handleTokenInput = (event, setInput, setTokens) => {
@@ -366,21 +378,59 @@ export default function App() {
                   }
                 />
               </div>
-              <label className="search-label" htmlFor="assignee-filter">Assigned To</label>
-              <select
-                id="assignee-filter"
-                className="assignee-dropdown"
-                value={assigneeFilter}
-                onChange={(event) => setAssigneeFilter(event.target.value)}
-              >
-                <option value="">All Assignees</option>
-                {uniqueAssignees.map((assignee) => (
-                  <option key={assignee} value={assignee}>
-                    {assignee}
-                  </option>
-                ))}
-              </select>
-              {searchTokens.length > 0 || excludeTokens.length > 0 || assigneeFilter ? (
+              <label className="search-label">Assigned To</label>
+              <div className="assignee-multi" ref={assigneeDropdownRef}>
+                <div
+                  className="assignee-multi-control"
+                  onClick={() => setAssigneeDropdownOpen((prev) => !prev)}
+                >
+                  {assigneeFilter.length === 0 ? (
+                    <span className="assignee-placeholder">All Assignees</span>
+                  ) : (
+                    <span className="assignee-chips">
+                      {assigneeFilter.map((name) => (
+                        <span key={name} className="chip chip-assignee">
+                          {name}
+                          <button
+                            type="button"
+                            className="chip-remove"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setAssigneeFilter((prev) => prev.filter((n) => n !== name));
+                            }}
+                            aria-label={`Remove ${name}`}
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                  <span className="assignee-arrow">{assigneeDropdownOpen ? "▲" : "▼"}</span>
+                </div>
+                {assigneeDropdownOpen && (
+                  <ul className="assignee-multi-list">
+                    {uniqueAssignees.map((assignee) => {
+                      const checked = assigneeFilter.includes(assignee);
+                      return (
+                        <li
+                          key={assignee}
+                          className={`assignee-multi-item${checked ? " selected" : ""}`}
+                          onClick={() => {
+                            setAssigneeFilter((prev) =>
+                              checked ? prev.filter((n) => n !== assignee) : [...prev, assignee]
+                            );
+                          }}
+                        >
+                          <input type="checkbox" checked={checked} readOnly tabIndex={-1} />
+                          <span>{assignee}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+              {searchTokens.length > 0 || excludeTokens.length > 0 || assigneeFilter.length > 0 ? (
                 <button type="button" className="chip-clear" onClick={clearFilters}>
                   Clear all
                 </button>
